@@ -51,6 +51,7 @@ def to_article(p, day):
     return f'''<!doctype html><html lang="es-MX"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#e5e6e2">
 <meta name="description" content="{subtitle}">
+<link rel="canonical" href="https://roselamiranda.com/blog/{slug}/">
 <link rel="icon" href="../../assets/images/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -125,3 +126,13 @@ else:
     html = html.replace(MARKER, '<div class="v3-blog-no-posts" aria-live="polite"></div>')
 TEMPLATE.write_text(html, encoding="utf-8")
 print(f"Blog: {len(cards)} published articles built and sorted by position.")
+
+# Keep the sitemap synchronized with the published editorial inventory.
+from xml.etree.ElementTree import Element, SubElement, ElementTree, register_namespace
+ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
+register_namespace("", ns)
+root = Element(f"{{{ns}}}urlset")
+for route in ["", "cv/", "blog/"] + [f"blog/{slug}/" for _, _, slug, _, _ in published]:
+    url = SubElement(root, f"{{{ns}}}url")
+    SubElement(url, f"{{{ns}}}loc").text = "https://roselamiranda.com/" + route
+ElementTree(root).write(ROOT / "sitemap.xml", encoding="utf-8", xml_declaration=True)
