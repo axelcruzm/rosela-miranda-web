@@ -8,7 +8,12 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
  if(hero && figure){
   const frames=Array.from({length:6},(_,i)=>new URL(
    '../images/apple-heart/apple-heart-'+String(i+1).padStart(2,'0')+'.webp',import.meta.url).href);
-  frames.slice(1).forEach(src=>{const image=new Image();image.decoding='async';image.src=src;});
+  const warmFrames=()=>{
+   if(reduced.matches)return;
+   frames.slice(1).forEach(src=>{const image=new Image();image.fetchPriority='low';image.decoding='async';image.src=src;});
+  };
+  if(document.readyState==='complete') warmFrames();
+  else window.addEventListener('load',warmFrames,{once:true});
   let current=-1,queued=false;
   const update=()=>{
    queued=false;
@@ -29,7 +34,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   update();
  }
 }
-/* Four transparent GIFs are preloaded once; switching questions is synchronous.
+/* Quiz images are loaded on first opening; switching questions is synchronous.
    No colored squares are drawn into the GIF itself. */
 {
  const overlay=document.getElementById('rm-quiz-modal');
@@ -43,7 +48,6 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
    pic.className='rm-v19-glyph';pic.dataset.question=name;pic.alt='';
    pic.setAttribute('aria-hidden','true');pic.decoding='async';
    pic.width=320;pic.height=320;pic.loading='eager';
-   pic.src=new URL('../images/quiz-gifs/'+name+(reduced.matches?'-still.webp':'.gif'),import.meta.url).href;
    return pic;
   };
   const side=document.createElement('div');side.className='rm-v19-artboard';
@@ -61,10 +65,14 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
    side.hidden=small.hidden=active==='result';
   }
   new MutationObserver(show).observe(counter,{childList:true,subtree:true,characterData:true});
-  reduced.addEventListener?.('change',()=>{
+  function loadQuizArt(){
+   if(overlay.hidden)return;
    for(const im of [...side.querySelectorAll('img'),...small.querySelectorAll('img')])
     im.src=new URL('../images/quiz-gifs/'+im.dataset.question+(reduced.matches?'-still.webp':'.gif'),import.meta.url).href;
-  });
+  }
+  new MutationObserver(loadQuizArt).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+  reduced.addEventListener?.('change',loadQuizArt);
+  loadQuizArt();
   show();
  }
 }
