@@ -2,14 +2,14 @@
 (function () {
   "use strict";
   const ID = "G-SR5JHNH12G";
-  const ENABLED = false;
+  const ENABLED = true;
   const allowedHosts = ["roselamiranda.com", "www.roselamiranda.com"];
   if (!allowedHosts.includes(location.hostname) || !ENABLED) return;
   const storageKey = "rm-analytics-consent-v1";
   const disableKey = "ga-disable-" + ID;
   const lang = true;
   const T = lang ? {
-    title: "Estadísticas opcionales", message: "Con tu permiso usamos Google Analytics para conocer las visitas y mejorar el sitio. Puedes rechazarlo y seguir navegando.",
+    title: "Estadísticas opcionales", message: "¿Me ayudas a mejorar este sitio? Si aceptas, usaré cookies de Google Analytics para medir visitas y desplazamientos. Tus respuestas del test y mensajes quedan fuera.",
     accept: "Aceptar estadísticas", decline: "Rechazar", settings: "Preferencias de estadísticas"
   } : {
     title: "Optional analytics", message: "With your permission, we use Google Analytics to understand visits and improve this site. You can decline and continue browsing.",
@@ -52,22 +52,25 @@
     document.head.appendChild(tag);
   }
   // Pause all measurement before any consultation or test interaction.
-  function pause() { paused = true; stop(); }
+  function pause() { paused = true; stop(); document.getElementById("site-analytics-choice")?.remove(); }
   document.addEventListener("click", function (event) {
-    if (event.target instanceof Element && event.target.closest("[data-open-quiz], [data-open-contact], [data-contact-form], a[href*='start/'], a[href*='test=open'], a[href*='#contacto']")) pause();
+    if (event.target instanceof Element && event.target.closest("[data-article], [data-open-quiz], [data-open-contact], [data-contact-form], a[href*='start/'], a[href*='test=open'], a[href*='#contacto']")) pause();
   }, true);
   document.addEventListener("submit", pause, true);
   document.addEventListener("focusin", function (event) {
     if (event.target instanceof Element && event.target.closest("form, input, textarea, select")) pause();
   }, true);
+  window.addEventListener("storage", e=>{if(e.key===storageKey && e.newValue!=="allow")pause();});
   function ui() {
     const existing = document.getElementById("site-analytics-choice");
     if (existing) { existing.remove(); return; }
     const box = document.createElement("section");
     box.id = "site-analytics-choice"; box.setAttribute("role", "region"); box.setAttribute("aria-label", T.title);
-    Object.assign(box.style, {position:"fixed",bottom:"16px",left:"16px",right:"16px",maxWidth:"440px",zIndex:"9000",background:"#fff",color:"#222",border:"1px solid #d8d8d8",boxShadow:"0 4px 20px #0002",borderRadius:"8px",padding:"16px",font:"14px/1.45 system-ui,sans-serif",textAlign:"left"});
+    Object.assign(box.style, {position:"fixed",bottom:"16px",left:"16px",right:"16px",maxWidth:"440px",zIndex:"9000",background:"#faf9f5",color:"#34473d",border:"1px solid #d8d8d8",boxShadow:"0 4px 20px #0002",borderRadius:"8px",padding:"16px",font:"14px/1.45 system-ui,sans-serif",textAlign:"left"});
     const title = document.createElement("strong"); title.textContent = T.title; box.append(title);
     const message = document.createElement("p"); message.textContent = T.message; message.style.margin="8px 0 12px"; box.append(message);
+    const details=document.createElement("a");
+    details.href="/privacidad/"; details.textContent="Ver privacidad"; details.style.cssText="display:inline-block;margin-bottom:10px;text-decoration:underline;color:inherit";box.append(details);
     const buttons = document.createElement("div"); Object.assign(buttons.style,{display:"flex",gap:"8px",flexWrap:"wrap"}); box.append(buttons);
     for (const [value,label] of [["deny",T.decline],["allow",T.accept]]) {
       const button = document.createElement("button"); button.type = "button"; button.textContent = label;
@@ -81,7 +84,7 @@
     const pref = document.createElement("button"); pref.type = "button"; pref.textContent = T.settings;
     Object.assign(pref.style,{border:"0",background:"transparent",color:"inherit",font:"12px/1.4 system-ui,sans-serif",textDecoration:"underline",cursor:"pointer",padding:"6px"});
     pref.addEventListener("click",ui);
-    if (path === "/privacidad/") (document.querySelector("footer") || document.body).append(pref);
+    if (safePage || path === "/privacidad/") (document.querySelector("footer") || document.body).append(pref);
     if (read() === "allow") start();
     else if (safePage && read() !== "deny") ui();
   }

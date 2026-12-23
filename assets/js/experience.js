@@ -22,7 +22,7 @@ root.innerHTML =
         '<div class="form-row"><label for="rm-contact-name">Tu nombre</label><input id="rm-contact-name" type="text" name="name" autocomplete="name" maxlength="100" required placeholder="¿Cómo te llamas?"></div>' +
         '<div class="form-row"><label for="rm-contact-email">Tu correo</label><input id="rm-contact-email" type="email" name="email" autocomplete="email" maxlength="160" required placeholder="hola@ejemplo.com"></div>' +
         '<div class="form-row"><label for="rm-contact-message">Tu mensaje</label><textarea id="rm-contact-message" name="message" required minlength="10" maxlength="1200" rows="3" placeholder="Me gustaría conocer las modalidades de consulta..."></textarea></div>' +
-        '<p class="rm-modal-legal">No incluyas información clínica. El envío se habilitará después de verificar el correo receptor y aprobar el aviso de privacidad.</p>' +
+        '<p class="rm-modal-legal">Por tu privacidad, evita incluir diagnósticos, estudios o información clínica. Aceptar estadísticas es opcional. <a href="/privacidad/">Ver privacidad</a>.</p>' +
         '<button type="submit" class="button button-primary">Enviar mensaje <span class="button-icon" aria-hidden="true">↗</span></button><p data-form-status class="form-status" role="status"></p></form>' +
       '</div>' +
     '</div>' +
