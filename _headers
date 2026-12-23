@@ -1,0 +1,14 @@
+/start
+  X-Robots-Tag: noindex, nofollow, nosnippet
+
+/start/*
+  X-Robots-Tag: noindex, nofollow, nosnippet
+
+/blog/posts.json
+  X-Robots-Tag: noindex, nosnippet
+
+/assets/js/blog-demos.json
+  X-Robots-Tag: noindex, nosnippet
+
+/*
+  Referrer-Policy: strict-origin

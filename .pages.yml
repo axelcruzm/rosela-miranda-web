@@ -1,7 +1,7 @@
 # Rosela Miranda · Gestión editorial en Pages CMS
 media:
   input: assets/images/blog
-  output: /rosela-miranda-web/assets/images/blog
+  output: /assets/images/blog
 content:
   - name: journal
     label: Blog de Rosela · Notas y orden

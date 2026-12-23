@@ -16,7 +16,9 @@ BLOG = ROOT / "blog"
 POSTS = BLOG / "posts.json"
 TEMPLATE = BLOG / "index.html"
 MARKER = "<!-- BLOG_CARDS -->"
-URL_BASE = "/rosela-miranda-web/assets/images/blog/"
+URL_BASE = "/assets/images/blog/"
+SITE = "https://roselamiranda.com/"
+END_MARKER = "<!-- /BLOG_CARDS -->"
 
 def esc(value):
     return escape(str(value if value is not None else ""), quote=True)
@@ -26,12 +28,35 @@ def safe_image(value):
     value = str(value or "").strip()
     if not value or any(ch in value for ch in '"\'\\\n\r\t()<>'):
         return ""
+    if value.startswith("/rosela-miranda-web" + URL_BASE):
+        value = value.removeprefix("/rosela-miranda-web")
     if value.startswith(URL_BASE):
-        return value
+        return SITE.rstrip("/") + value
     parsed = urlsplit(value)
     if parsed.scheme == "https" and parsed.netloc and not parsed.username:
         return value
     return ""
+
+def article_seo(p, day, cover):
+    url = SITE + "blog/" + p["slug"] + "/"
+    person = SITE + "#rosela"
+    website = SITE + "#website"
+    page = url + "#webpage"
+    title = p["title"] + " | Rosela Miranda"
+    desc = p["description"]
+    author = {"@type": "Person", "@id": person, "name": "Rosela Miranda", "jobTitle": "Nutrióloga clínica", "url": SITE, "image": SITE + "assets/images/rosela-retrato-profesional-v1.webp", "mainEntityOfPage": {"@id": SITE + "cv/#webpage"}}
+    post = {"@type": "BlogPosting", "@id": url + "#article", "headline": p["title"], "description": desc, "datePublished": day.isoformat(), "author": {"@id": person}, "publisher": {"@id": person}, "mainEntityOfPage": {"@id": page}, "inLanguage": "es-MX"}
+    if cover:
+        post["image"] = cover
+    graph = {"@context": "https://schema.org", "@graph": [author, {"@type": "WebSite", "@id": website, "url": SITE, "name": "Rosela Miranda | Nutrición", "inLanguage": "es-MX", "publisher": {"@id": person}}, {"@type": "WebPage", "@id": page, "url": url, "name": title, "description": desc, "inLanguage": "es-MX", "isPartOf": {"@id": website}, "mainEntity": {"@id": post["@id"]}}, post]}
+    tags = [('og:type', 'article'), ('og:locale', 'es_MX'), ('og:site_name', 'Rosela Miranda | Nutrición'), ('og:url', url), ('og:title', title), ('og:description', desc)]
+    if cover:
+        tags.append(('og:image', cover))
+    html = '\n'.join(f'<meta property="{esc(k)}" content="{esc(v)}">' for k,v in tags)
+    html += '\n<meta name="twitter:card" content="summary_large_image">'
+    html += '\n' + '\n'.join(f'<meta name="{esc(k)}" content="{esc(v)}">' for k,v in [('twitter:title',title),('twitter:description',desc)] + ([('twitter:image',cover)] if cover else []))
+    payload = json.dumps(graph, ensure_ascii=False).replace("<", "\\u003c")
+    return html + '\n<script type="application/ld+json">' + payload + '</script>'
 
 def to_article(p, day):
     title, subtitle, slug = esc(p["title"]), esc(p["description"]), esc(p["slug"])
@@ -44,6 +69,8 @@ def to_article(p, day):
         protocols=["https","http","mailto"],
         strip=True,
     )
+    # Keep images working on the custom domain and legacy GitHub Pages.
+    content = content.replace("/rosela-miranda-web/assets/images/blog/", SITE + "assets/images/blog/")
     cover = safe_image(p.get("cover"))
     detail = safe_image(p.get("image2"))
     cover_html = f'<img class="v3-article-second" src="{esc(cover)}" alt="" decoding="async">' if cover else ""
@@ -52,6 +79,7 @@ def to_article(p, day):
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#e5e6e2">
 <meta name="description" content="{subtitle}">
 <link rel="canonical" href="https://roselamiranda.com/blog/{slug}/">
+{article_seo(p, day, cover)}
 <link rel="icon" href="../../assets/images/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -120,10 +148,19 @@ for index, (_, _, slug, item, day) in enumerate(published, start=1):
     directory = BLOG / slug
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "index.html").write_text(to_article(item, day), encoding="utf-8")
-if cards:
-    html = html.replace(MARKER, "\n".join(cards))
+card_html = "\n".join(cards) if cards else '<div class="v3-blog-no-posts" aria-live="polite"></div>'
+block = MARKER + "\n" + card_html + "\n" + END_MARKER
+if END_MARKER in html:
+    html = re.sub(re.escape(MARKER) + r".*?" + re.escape(END_MARKER), lambda _: block, html, count=1, flags=re.S)
 else:
-    html = html.replace(MARKER, '<div class="v3-blog-no-posts" aria-live="polite"></div>')
+    html = html.replace(MARKER, block, 1)
+# Remove generated article pages that are no longer published; source remains in Git history.
+for directory in BLOG.iterdir():
+    article = directory / "index.html"
+    if directory.is_dir() and directory.name not in slugs and article.is_file():
+        old = article.read_text(encoding="utf-8")
+        if 'data-post="' + directory.name + '"' in old:
+            article.unlink()
 TEMPLATE.write_text(html, encoding="utf-8")
 print(f"Blog: {len(cards)} published articles built and sorted by position.")
 
