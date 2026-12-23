@@ -43,8 +43,8 @@
     setConsent("granted");
     window.gtag("js", new Date());
     const page = { page_location: location.origin + path, page_referrer: cleanReferrer(), page_title: "Rosela Miranda | Sitio profesional" };
-    window.gtag("config", ID, { ...page, send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
-    window.gtag("event", "page_view", { ...page, send_to: ID });
+    window.gtag("config", ID, { ...page, send_page_view: true, allow_google_signals: false, allow_ad_personalization_signals: false });
+    // The Google tag sends the initial view. Do not send a second manual event.
     const tag = document.createElement("script");
     tag.async = true;
     tag.referrerPolicy = "no-referrer";
