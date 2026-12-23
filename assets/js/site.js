@@ -1,4 +1,4 @@
-import './experience.js?v=gift-cta-v21';
+import './experience.js?v=gift-cta-v22';
 import { CONTACT_ENDPOINT, PRIVACY_APPROVED } from './config.js';
 
 // Accessible, dependency-free mobile navigation.
